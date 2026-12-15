@@ -26,7 +26,7 @@ th,td{padding:10px;text-align:right;border-bottom:1px solid #e2e8f0}
 <body>
 <div class="container">
 <div class="card">
-<h3>🧾 نظام الفواتير الذكي (v4)</h3>
+<h3>🧾 نظام الفواتير الذكي (v5)</h3>
 <div class="grid">
 <div><label>مفتاح Gemini API:</label><input type="password" id="apiKey" placeholder="AQ...." onchange="saveCfg()"></div>
 <div><label>المبلغ المستلم (العهدة):</label><input type="number" id="received" value="0" step="0.01" oninput="calc()"></div>
@@ -41,7 +41,7 @@ th,td{padding:10px;text-align:right;border-bottom:1px solid #e2e8f0}
 <input type="file" id="imgIn" accept="image/*" multiple>
 <button class="btn primary" id="runBtn" onclick="run()">🔍 استخراج البيانات</button>
 </div>
-<div id="msg" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري القراءة...</div>
+<div id="msg" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري ضغط وقراءة الفاتورة...</div>
 <div class="card">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
 <b>الفواتير (<span id="cnt">0</span>)</b>
@@ -85,12 +85,20 @@ const el = document.getElementById('dRem');
 el.innerText = rem.toFixed(2);
 el.style.color = rem >= 0 ? '#16a34a' : '#dc2626';
 }
-function toB64(f) {
+function compressImg(file) {
 return new Promise((res, rej) => {
-const rd = new FileReader();
-rd.readAsDataURL(f);
-rd.onload = () => res(rd.result.split(',')[1]);
-rd.onerror = e => rej(e);
+const img = new Image();
+img.src = URL.createObjectURL(file);
+img.onload = () => {
+const canvas = document.createElement('canvas');
+const maxW = 1024;
+const scale = img.width > maxW ? maxW / img.width : 1;
+canvas.width = img.width * scale;
+canvas.height = img.height * scale;
+canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+res(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
+};
+img.onerror = e => rej(e);
 });
 }
 function isDup(n) {
@@ -110,15 +118,23 @@ document.getElementById('noBtn').onclick = () => { m.style.display = 'none'; res
 });
 }
 async function callGemini(k, bodyObj) {
-const models = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.8-flash'];
 const h = 'generativelanguage' + '.googleapis.com';
 let lastErr = '';
 for (let m of models) {
+const ctrl = new AbortController();
+const id = setTimeout(() => ctrl.abort(), 15000);
+try {
 const url = 'https://' + h + '/v1beta/models/' + m + ':generateContent';
-const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-goog-api-key': k }, body: JSON.stringify(bodyObj) });
+const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-goog-api-key': k }, body: JSON.stringify(bodyObj), signal: ctrl.signal });
+clearTimeout(id);
 const d = await r.json();
 if (!d.error) return d;
 lastErr = d.error.message;
+} catch (err) {
+clearTimeout(id);
+lastErr = err.name === 'AbortError' ? 'انتهت مهلة الاتصال بالسيرفر' : err.message;
+}
 }
 throw new Error(lastErr);
 }
@@ -133,9 +149,9 @@ b.disabled = true; m.style.display = 'block';
 for (let i = 0; i < fs.length; i++) {
 try {
 const f = fs.item(i);
-const b64 = await toB64(f);
+const b64 = await compressImg(f);
 const p = 'Extract receipt JSON ONLY: {"invoice_no":"string or غير متوفر","store":"string","date":"YYYY-MM-DD","tax":number,"total":number}';
-const bodyObj = { contents: [{ parts: [{ text: p }, { inline_data: { mime_type: f.type, data: b64 } }] }] };
+const bodyObj = { contents: [{ parts: [{ text: p }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }] };
 const d = await callGemini(k, bodyObj);
 let txt = d.candidates[0].content.parts[0].text;
 txt = txt.substring(txt.indexOf('{'), txt.lastIndexOf('}') + 1);
