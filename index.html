@@ -24,7 +24,7 @@ th{background:#f8fafc}
 </head>
 <body>
 <div class="box">
-<h3>🧾 نظام الفواتير الذكي (v11)</h3>
+<h3>🧾 نظام الفواتير الذكي (v12)</h3>
 <div class="grid">
 <div><label>مفتاح API:</label><input type="password" id="k" placeholder="AQ...." onchange="sv()"></div>
 <div><label>المبلغ المستلم (العهدة):</label><input type="number" id="r" value="0" step="0.01" oninput="cl()"></div>
@@ -36,11 +36,11 @@ th{background:#f8fafc}
 <div class="sb"><div>المتبقي</div><div class="vl" style="color:#16a34a" id="s3">0.00</div></div>
 </div>
 <div class="box grid">
-<input type="file" id="f" accept="image/*" multiple>
-<button class="btn b1" id="go" onclick="go()">🔍 استخراج البيانات</button>
+<div><label style="font-size:13px;color:#475569">حدد صورة أو عدة صور معاً:</label><input type="file" id="f" accept="image/*" multiple></div>
+<button class="btn b1" id="go" onclick="go()">🔍 استخراج الكل دفعة واحدة</button>
 <button class="btn b5" onclick="om()">➕ إدخال يدوي</button>
 </div>
-<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري استخراج بيانات الفاتورة...</div>
+<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px"></div>
 <div class="box">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 <b>الفواتير (<span id="cn">0</span>)</b>
@@ -86,15 +86,31 @@ function ak(x){return new Promise(rs=>{dt.innerHTML='<b>رقم الفاتورة:
 async function ai(key,bd){
 let ms=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-3.8-flash'],er='';
 let dm=['generativelanguage','googleapis','com'].join('.');
-for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),15000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
+for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),20000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
 }
 async function ad(o){if(dp(o)){if(await ak(o)){o.dup=true;L.push(o);}}else{o.dup=false;L.push(o);}localStorage.setItem('inv_v11',JSON.stringify(L));dr();}
 async function go(){
-let key=k.value.trim(),fs=f.files;
-if(!key)return alert('أدخل المفتاح');if(!fs.length)return alert('اختر صورة');
+let key=k.value.trim(),fs=Array.from(f.files);
+if(!key)return alert('أدخل المفتاح');if(!fs.length)return alert('اختر صورة أو أكثر');
 let btn=document.getElementById('go');btn.disabled=true;ld.style.display='block';
-let pr='Extract invoice/receipt details in Arabic if possible. Return ONLY JSON: {"invoice_no":"invoice/receipt/transaction number or غير متوفر","issuer":"issuing authority, government entity, company, or store name","transaction":"service name, transaction type, or main item description","date":"YYYY-MM-DD","total":final_paid_amount_number}';
-for(let i=0;i<fs.length;i++){try{let b64=await cm(fs[i]);let d=await ai(key,{contents:[{parts:[{text:pr},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]});let tx=d.candidates[0].content.parts[0].text;await ad(JSON.parse(tx.substring(tx.indexOf('{'),tx.lastIndexOf('}')+1)));}catch(e){alert('خطأ: '+e.message);}}
+let done=0;ld.innerText='⏳ جاري قراءة '+fs.length+' فواتير معاً (0/'+fs.length+')...';
+let pr='Extract ALL invoices/receipts in this image in Arabic if possible. Return ONLY a valid JSON ARRAY of objects: [{"invoice_no":"invoice/receipt/transaction number or غير متوفر","issuer":"issuing authority, government entity, company, or store name","transaction":"service name, transaction type, or main item description","date":"YYYY-MM-DD","total":final_paid_amount_number}]';
+let tasks=fs.map(async(fl)=>{
+try{
+let b64=await cm(fl);
+let d=await ai(key,{contents:[{parts:[{text:pr},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]});
+let tx=d.candidates[0].content.parts[0].text;
+let s=tx.indexOf('['),e=tx.lastIndexOf(']');
+let arr=s!==-1&&e!==-1?JSON.parse(tx.substring(s,e+1)):new Array(JSON.parse(tx.substring(tx.indexOf('{'),tx.lastIndexOf('}')+1)));
+done++;ld.innerText='⏳ جاري قراءة '+fs.length+' فواتير معاً ('+done+'/'+fs.length+')...';
+return {ok:true,items:arr};
+}catch(err){done++;return {ok:false,name:fl.name,err:err.message};}
+});
+let results=await Promise.all(tasks);
+for(let res of results){
+if(res.ok){for(let item of res.items){await ad(item);}}
+else{alert('تعذر قراءة '+res.name+': '+res.err);}
+}
 f.value='';btn.disabled=false;ld.style.display='none';
 }
 function om(){i4.value=new Date().toISOString().slice(0,10);m2.style.display='flex';}
