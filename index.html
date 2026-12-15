@@ -24,7 +24,7 @@ th{background:#f8fafc}
 </head>
 <body>
 <div class="box">
-<h3>🧾 نظام الفواتير الذكي (v10)</h3>
+<h3>🧾 نظام الفواتير الذكي (v11)</h3>
 <div class="grid">
 <div><label>مفتاح API:</label><input type="password" id="k" placeholder="AQ...." onchange="sv()"></div>
 <div><label>المبلغ المستلم (العهدة):</label><input type="number" id="r" value="0" step="0.01" oninput="cl()"></div>
@@ -40,7 +40,7 @@ th{background:#f8fafc}
 <button class="btn b1" id="go" onclick="go()">🔍 استخراج البيانات</button>
 <button class="btn b5" onclick="om()">➕ إدخال يدوي</button>
 </div>
-<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري استخراج بيانات الفاتورة بدقة...</div>
+<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري استخراج بيانات الفاتورة...</div>
 <div class="box">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 <b>الفواتير (<span id="cn">0</span>)</b>
@@ -71,7 +71,7 @@ th{background:#f8fafc}
 <div style="display:flex;gap:8px"><button class="btn b3" onclick="m2.style.display='none'">إلغاء</button><button class="btn b2" onclick="sm()">حفظ</button></div>
 </div></div>
 <script>
-let L=JSON.parse(localStorage.getItem('inv_v10')||'[]');
+let L=JSON.parse(localStorage.getItem('inv_v11')||'[]');
 window.onload=()=>{k.value=localStorage.getItem('g_k')||'';r.value=localStorage.getItem('g_rec')||'0';dr();};
 function sv(){localStorage.setItem('g_k',k.value.trim());}
 function cl(){
@@ -82,20 +82,26 @@ s3.style.color=rm>=0?'#16a34a':'#dc2626';
 }
 function cm(fl){return new Promise((rs,rj)=>{let g=new Image();g.src=URL.createObjectURL(fl);g.onload=()=>{let c=document.createElement('canvas'),w=1600,sc=g.width>w?w/g.width:1;c.width=g.width*sc;c.height=g.height*sc;c.getContext('2d').drawImage(g,0,0,c.width,c.height);rs(c.toDataURL('image/jpeg',.9).split(',')[1]);};g.onerror=rj;});}
 function dp(n){return L.some(e=>{let s=String(e.issuer).trim().toLowerCase()===String(n.issuer).trim().toLowerCase();return(n.invoice_no&&n.invoice_no!=='غير متوفر'&&e.invoice_no===n.invoice_no&&s)||(s&&e.date===n.date&&Math.abs(e.total-n.total)<.01);});}
-function ak(x){return new Promise(rs=>{dt.innerHTML='<b>رقم الفاتورة:</b> '+x.invoice_no+'<br><b>الجهة الصادرة:</b> '+x.issuer+'<br><b>المعاملة:</b> '+x.transaction+'<br><b>المبلغ:</b> '+x.total;m1.style.display='flex';ys.onclick=()=>{m1.style.display='none';rs(true);};no.onclick=()=>{m1.style.display='none';rs(false);};});}
+function ak(x){return new Promise(rs=>{dt.innerHTML='<b>رقم الفاتورة:</b> '+x.invoice_no+'<br><b>الجهة:</b> '+x.issuer+'<br><b>المعاملة:</b> '+x.transaction+'<br><b>المبلغ:</b> '+x.total;m1.style.display='flex';ys.onclick=()=>{m1.style.display='none';rs(true);};no.onclick=()=>{m1.style.display='none';rs(false);};});}
 async function ai(key,bd){
 let ms=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-3.8-flash'],er='';
 let dm=['generativelanguage','googleapis','com'].join('.');
 for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),15000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
 }
-async function ad(o){if(dp(o)){if(await ak(o)){o.dup=true;L.push(o);}}else{o.dup=false;L.push(o);}localStorage.setItem('inv_v10',JSON.stringify(L));dr();}
+async function ad(o){if(dp(o)){if(await ak(o)){o.dup=true;L.push(o);}}else{o.dup=false;L.push(o);}localStorage.setItem('inv_v11',JSON.stringify(L));dr();}
 async function go(){
 let key=k.value.trim(),fs=f.files;
 if(!key)return alert('أدخل المفتاح');if(!fs.length)return alert('اختر صورة');
 let btn=document.getElementById('go');btn.disabled=true;ld.style.display='block';
-for(let i=0;i{let tr=tb.insertRow();tr.insertCell().textContent=x.invoice_no+(x.dup?' (مكرر)':'');tr.insertCell().textContent=x.issuer;tr.insertCell().textContent=x.transaction;tr.insertCell().textContent=x.date;let bVal=document.createElement('b');bVal.textContent=(parseFloat(x.total)||0).toFixed(2);tr.insertCell().appendChild(bVal);let b=document.createElement('button');b.className='btn b3';b.style.cssText='padding:4px 8px;width:auto';b.textContent='X';b.onclick=()=>{L.splice(i,1);localStorage.setItem('inv_v10',JSON.stringify(L));dr();};tr.insertCell().appendChild(b);});cl();}
-function ca(){if(confirm('مسح جميع الفواتير؟')){L=[];localStorage.setItem('inv_v10','[]');dr();}}
-function ex(){if(!L.length)return alert('لا توجد فواتير');let v=parseFloat(r.value)||0,t=L.reduce((a,b)=>a+(parseFloat(b.total)||0),0),c='\uFEFFرقم الفاتورة,الجهة الصادرة للفاتورة,اسم المعاملة,التاريخ,مبلغ الفاتورة,ملاحظات\n';L.forEach(x=>{c+=x.invoice_no+',"'+String(x.issuer).replace(/"/g,'""')+'","'+String(x.transaction).replace(/"/g,'""')+'",'+x.date+','+(parseFloat(x.total)||0)+','+(x.dup?'مكرر مقبول':'')+'\n';});c+='\n,,,إجمالي الفواتير,'+t.toFixed(2)+',\n,,,إجمالي المبلغ المستلم,'+v.toFixed(2)+',\n,,,المبلغ المتبقي,'+(v-t).toFixed(2)+',\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='تصفية_العهدة_'+new Date().toISOString().slice(0,10)+'.csv';a.click();}
+let pr='Extract invoice/receipt details in Arabic if possible. Return ONLY JSON: {"invoice_no":"invoice/receipt/transaction number or غير متوفر","issuer":"issuing authority, government entity, company, or store name","transaction":"service name, transaction type, or main item description","date":"YYYY-MM-DD","total":final_paid_amount_number}';
+for(let i=0;i<fs.length;i++){try{let b64=await cm(fs[i]);let d=await ai(key,{contents:[{parts:[{text:pr},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]});let tx=d.candidates[0].content.parts[0].text;await ad(JSON.parse(tx.substring(tx.indexOf('{'),tx.lastIndexOf('}')+1)));}catch(e){alert('خطأ: '+e.message);}}
+f.value='';btn.disabled=false;ld.style.display='none';
+}
+function om(){i4.value=new Date().toISOString().slice(0,10);m2.style.display='flex';}
+async function sm(){let is=i2.value.trim(),tt=parseFloat(i5.value);if(!is||isNaN(tt))return alert('أدخل الجهة الصادرة والمبلغ');m2.style.display='none';await ad({invoice_no:i1.value.trim()||'غير متوفر',issuer:is,transaction:i3.value.trim()||'معاملة عامة',date:i4.value,total:tt});i1.value=i2.value=i3.value=i5.value='';}
+function dr(){tb.innerHTML='';cn.innerText=L.length;L.forEach((x,i)=>{let tr=tb.insertRow();tr.insertCell().textContent=x.invoice_no+(x.dup?' (مكرر)':'');tr.insertCell().textContent=x.issuer;tr.insertCell().textContent=x.transaction;tr.insertCell().textContent=x.date;let b=document.createElement('b');b.textContent=(parseFloat(x.total)||0).toFixed(2);tr.insertCell().appendChild(b);let bt=document.createElement('button');bt.className='btn b3';bt.style.cssText='padding:4px 8px;width:auto';bt.textContent='X';bt.onclick=()=>{L.splice(i,1);localStorage.setItem('inv_v11',JSON.stringify(L));dr();};tr.insertCell().appendChild(bt);});cl();}
+function ca(){if(confirm('مسح جميع الفواتير؟')){L=new Array();localStorage.setItem('inv_v11','[]');dr();}}
+function ex(){if(!L.length)return alert('لا توجد فواتير');let v=parseFloat(r.value)||0,t=L.reduce((a,b)=>a+(parseFloat(b.total)||0),0),c='\uFEFFرقم الفاتورة,الجهة الصادرة للفاتورة,اسم المعاملة,التاريخ,مبلغ الفاتورة,ملاحظات\n';L.forEach(x=>{c+=x.invoice_no+',"'+String(x.issuer).replace(/"/g,'""')+'","'+String(x.transaction).replace(/"/g,'""')+'",'+x.date+','+(parseFloat(x.total)||0)+','+(x.dup?'مكرر مقبول':'')+'\n';});c+='\n,,,إجمالي الفواتير,'+t.toFixed(2)+',\n,,,إجمالي المبلغ المستلم,'+v.toFixed(2)+',\n,,,المبلغ المتبقي,'+(v-t).toFixed(2)+',\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(new Array(c),{type:'text/csv;charset=utf-8;'}));a.download='تصفية_العهدة_'+new Date().toISOString().slice(0,10)+'.csv';a.click();}
 </script>
 </body>
 </html>
