@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>إدارة الفواتير</title>
+<title>إدارة الفواتير والعهدة</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#f8fafc;color:#1e293b;margin:0;padding:14px}
-.box{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:12px;max-width:800px;margin-inline:auto}
+.box{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 6px rgba(0,0,0,.06);margin-bottom:12px;max-width:900px;margin-inline:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;width:100%;box-sizing:border-box}
 .btn{padding:12px;border:none;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;color:#fff;width:100%}
@@ -16,17 +16,18 @@ input{padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;wid
 .sb{padding:10px;border-radius:8px;background:#f1f5f9}
 .vl{font-size:17px;font-weight:bold;margin-top:4px}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-th,td{padding:8px;text-align:right;border-bottom:1px solid #e2e8f0}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid #e2e8f0}
+th{background:#f8fafc}
 .md{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px;z-index:99}
-.mb{background:#fff;padding:18px;border-radius:12px;max-width:380px;width:100%}
+.mb{background:#fff;padding:18px;border-radius:12px;max-width:400px;width:100%}
 </style>
 </head>
 <body>
 <div class="box">
-<h3>🧾 نظام الفواتير (v9)</h3>
+<h3>🧾 نظام الفواتير الذكي (v10)</h3>
 <div class="grid">
 <div><label>مفتاح API:</label><input type="password" id="k" placeholder="AQ...." onchange="sv()"></div>
-<div><label>المبلغ المستلم:</label><input type="number" id="r" value="0" step="0.01" oninput="cl()"></div>
+<div><label>المبلغ المستلم (العهدة):</label><input type="number" id="r" value="0" step="0.01" oninput="cl()"></div>
 </div>
 </div>
 <div class="box st">
@@ -39,34 +40,38 @@ th,td{padding:8px;text-align:right;border-bottom:1px solid #e2e8f0}
 <button class="btn b1" id="go" onclick="go()">🔍 استخراج البيانات</button>
 <button class="btn b5" onclick="om()">➕ إدخال يدوي</button>
 </div>
-<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري القراءة...</div>
+<div id="ld" style="display:none;text-align:center;color:#2563eb;font-weight:bold;margin-bottom:10px">⏳ جاري استخراج بيانات الفاتورة بدقة...</div>
 <div class="box">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 <b>الفواتير (<span id="cn">0</span>)</b>
 <div style="display:flex;gap:6px">
-<button class="btn b3" style="padding:6px 10px;width:auto" onclick="ca()">مسح</button>
-<button class="btn b2" style="padding:6px 10px;width:auto" onclick="ex()">📥 Excel</button>
+<button class="btn b3" style="padding:6px 10px;width:auto" onclick="ca()">مسح الكل</button>
+<button class="btn b2" style="padding:6px 10px;width:auto" onclick="ex()">📥 تصدير Excel</button>
 </div>
 </div>
 <div style="overflow-x:auto">
-<table><thead><tr><th>رقم</th><th>المتجر</th><th>التاريخ</th><th>ضريبة</th><th>الإجمالي</th><th>حذف</th></tr></thead><tbody id="tb"></tbody></table>
+<table><thead><tr><th>رقم الفاتورة</th><th>الجهة الصادرة</th><th>اسم المعاملة</th><th>التاريخ</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="tb"></tbody></table>
 </div>
 </div>
 <div class="md" id="m1"><div class="mb">
-<h4 style="color:#d97706;margin-top:0">⚠️ فاتورة مكررة!</h4>
+<h4 style="color:#d97706;margin-top:0">⚠️ تنبيه: فاتورة مكررة!</h4>
 <div id="dt" style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:10px;font-size:14px"></div>
-<div style="display:flex;gap:8px"><button class="btn b3" id="no">رفض</button><button class="btn b4" id="ys">قبول</button></div>
+<p style="margin:0 0 10px">هل تعطي أمراً بقبولها وخصمها؟</p>
+<div style="display:flex;gap:8px"><button class="btn b3" id="no">رفض</button><button class="btn b4" id="ys">نعم، اقبلها</button></div>
 </div></div>
 <div class="md" id="m2"><div class="mb">
-<h4 style="margin-top:0">➕ إضافة يدوية</h4>
+<h4 style="margin-top:0">➕ إضافة فاتورة يدوياً</h4>
 <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px">
-<input type="text" id="i1" placeholder="رقم الفاتورة"><input type="text" id="i2" placeholder="اسم المتجر">
-<input type="date" id="i3"><input type="number" id="i4" placeholder="الضريبة" step="0.01"><input type="number" id="i5" placeholder="الإجمالي" step="0.01">
+<input type="text" id="i1" placeholder="رقم الفاتورة">
+<input type="text" id="i2" placeholder="الجهة الصادرة للفاتورة">
+<input type="text" id="i3" placeholder="اسم المعاملة / الخدمة">
+<input type="date" id="i4">
+<input type="number" id="i5" placeholder="مبلغ الفاتورة" step="0.01">
 </div>
 <div style="display:flex;gap:8px"><button class="btn b3" onclick="m2.style.display='none'">إلغاء</button><button class="btn b2" onclick="sm()">حفظ</button></div>
 </div></div>
 <script>
-let L=JSON.parse(localStorage.getItem('inv_list')||'[]');
+let L=JSON.parse(localStorage.getItem('inv_v10')||'[]');
 window.onload=()=>{k.value=localStorage.getItem('g_k')||'';r.value=localStorage.getItem('g_rec')||'0';dr();};
 function sv(){localStorage.setItem('g_k',k.value.trim());}
 function cl(){
@@ -75,27 +80,22 @@ let t=L.reduce((a,b)=>a+(parseFloat(b.total)||0),0),rm=v-t;
 s1.innerText=v.toFixed(2);s2.innerText=t.toFixed(2);s3.innerText=rm.toFixed(2);
 s3.style.color=rm>=0?'#16a34a':'#dc2626';
 }
-function cm(fl){return new Promise((rs,rj)=>{let g=new Image();g.src=URL.createObjectURL(fl);g.onload=()=>{let c=document.createElement('canvas'),w=1024,sc=g.width>w?w/g.width:1;c.width=g.width*sc;c.height=g.height*sc;c.getContext('2d').drawImage(g,0,0,c.width,c.height);rs(c.toDataURL('image/jpeg',.8).split(',')[1]);};g.onerror=rj;});}
-function dp(n){return L.some(e=>{let s=String(e.store).trim().toLowerCase()===String(n.store).trim().toLowerCase();return(n.invoice_no&&n.invoice_no!=='غير متوفر'&&e.invoice_no===n.invoice_no&&s)||(s&&e.date===n.date&&Math.abs(e.total-n.total)<.01);});}
-function ak(x){return new Promise(rs=>{dt.innerHTML='المتجر: '+x.store+'<br>الرقم: '+x.invoice_no+'<br>التاريخ: '+x.date+'<br>الإجمالي: '+x.total;m1.style.display='flex';ys.onclick=()=>{m1.style.display='none';rs(true);};no.onclick=()=>{m1.style.display='none';rs(false);};});}
+function cm(fl){return new Promise((rs,rj)=>{let g=new Image();g.src=URL.createObjectURL(fl);g.onload=()=>{let c=document.createElement('canvas'),w=1600,sc=g.width>w?w/g.width:1;c.width=g.width*sc;c.height=g.height*sc;c.getContext('2d').drawImage(g,0,0,c.width,c.height);rs(c.toDataURL('image/jpeg',.9).split(',')[1]);};g.onerror=rj;});}
+function dp(n){return L.some(e=>{let s=String(e.issuer).trim().toLowerCase()===String(n.issuer).trim().toLowerCase();return(n.invoice_no&&n.invoice_no!=='غير متوفر'&&e.invoice_no===n.invoice_no&&s)||(s&&e.date===n.date&&Math.abs(e.total-n.total)<.01);});}
+function ak(x){return new Promise(rs=>{dt.innerHTML='<b>رقم الفاتورة:</b> '+x.invoice_no+'<br><b>الجهة الصادرة:</b> '+x.issuer+'<br><b>المعاملة:</b> '+x.transaction+'<br><b>المبلغ:</b> '+x.total;m1.style.display='flex';ys.onclick=()=>{m1.style.display='none';rs(true);};no.onclick=()=>{m1.style.display='none';rs(false);};});}
 async function ai(key,bd){
 let ms=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-3.8-flash'],er='';
 let dm=['generativelanguage','googleapis','com'].join('.');
-for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),12000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
+for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),15000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
 }
-async function ad(o){if(dp(o)){if(await ak(o)){o.dup=true;L.push(o);}}else{o.dup=false;L.push(o);}localStorage.setItem('inv_list',JSON.stringify(L));dr();}
+async function ad(o){if(dp(o)){if(await ak(o)){o.dup=true;L.push(o);}}else{o.dup=false;L.push(o);}localStorage.setItem('inv_v10',JSON.stringify(L));dr();}
 async function go(){
 let key=k.value.trim(),fs=f.files;
 if(!key)return alert('أدخل المفتاح');if(!fs.length)return alert('اختر صورة');
 let btn=document.getElementById('go');btn.disabled=true;ld.style.display='block';
-for(let i=0;i<fs.length;i++){try{let b64=await cm(fs[i]),p='Extract receipt JSON ONLY: {"invoice_no":"string or غير متوفر","store":"string","date":"YYYY-MM-DD","tax":number,"total":number}';let d=await ai(key,{contents:[{parts:[{text:p},{inline_data:{mime_type:'image/jpeg',data:b64}}]}]});let tx=d.candidates[0].content.parts[0].text;await ad(JSON.parse(tx.substring(tx.indexOf('{'),tx.lastIndexOf('}')+1)));}catch(e){alert('خطأ: '+e.message);}}
-f.value='';btn.disabled=false;ld.style.display='none';
-}
-function om(){i3.value=new Date().toISOString().slice(0,10);m2.style.display='flex';}
-async function sm(){let st=i2.value.trim(),tt=parseFloat(i5.value);if(!st||isNaN(tt))return alert('أدخل المتجر والإجمالي');m2.style.display='none';await ad({invoice_no:i1.value.trim()||'غير متوفر',store:st,date:i3.value,tax:parseFloat(i4.value)||0,total:tt});i1.value=i2.value=i4.value=i5.value='';}
-function dr(){tb.innerHTML='';cn.innerText=L.length;L.forEach((x,i)=>{let tr=tb.insertRow();tr.insertCell().textContent=x.invoice_no+(x.dup?' (مكرر)':'');tr.insertCell().textContent=x.store;tr.insertCell().textContent=x.date;tr.insertCell().textContent=(parseFloat(x.tax)||0).toFixed(2);tr.insertCell().textContent=(parseFloat(x.total)||0).toFixed(2);let b=document.createElement('button');b.className='btn b3';b.style.cssText='padding:4px 8px;width:auto';b.textContent='X';b.onclick=()=>{L.splice(i,1);localStorage.setItem('inv_list',JSON.stringify(L));dr();};tr.insertCell().appendChild(b);});cl();}
-function ca(){if(confirm('مسح الكل؟')){L=[];localStorage.setItem('inv_list','[]');dr();}}
-function ex(){if(!L.length)return alert('لا توجد فواتير');let v=parseFloat(r.value)||0,t=L.reduce((a,b)=>a+(parseFloat(b.total)||0),0),c='\uFEFFرقم الفاتورة,المتجر,التاريخ,الضريبة,الإجمالي,ملاحظات\n';L.forEach(x=>{c+=x.invoice_no+',"'+String(x.store).replace(/"/g,'""')+'",'+x.date+','+(parseFloat(x.tax)||0)+','+(parseFloat(x.total)||0)+','+(x.dup?'مكرر مقبول':'')+'\n';});c+='\n,إجمالي الفواتير,,,'+t.toFixed(2)+'\n,المبلغ المستلم,,,'+v.toFixed(2)+'\n,المتبقي,,,'+(v-t).toFixed(2)+'\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='فواتير_'+new Date().toISOString().slice(0,10)+'.csv';a.click();}
+for(let i=0;i{let tr=tb.insertRow();tr.insertCell().textContent=x.invoice_no+(x.dup?' (مكرر)':'');tr.insertCell().textContent=x.issuer;tr.insertCell().textContent=x.transaction;tr.insertCell().textContent=x.date;let bVal=document.createElement('b');bVal.textContent=(parseFloat(x.total)||0).toFixed(2);tr.insertCell().appendChild(bVal);let b=document.createElement('button');b.className='btn b3';b.style.cssText='padding:4px 8px;width:auto';b.textContent='X';b.onclick=()=>{L.splice(i,1);localStorage.setItem('inv_v10',JSON.stringify(L));dr();};tr.insertCell().appendChild(b);});cl();}
+function ca(){if(confirm('مسح جميع الفواتير؟')){L=[];localStorage.setItem('inv_v10','[]');dr();}}
+function ex(){if(!L.length)return alert('لا توجد فواتير');let v=parseFloat(r.value)||0,t=L.reduce((a,b)=>a+(parseFloat(b.total)||0),0),c='\uFEFFرقم الفاتورة,الجهة الصادرة للفاتورة,اسم المعاملة,التاريخ,مبلغ الفاتورة,ملاحظات\n';L.forEach(x=>{c+=x.invoice_no+',"'+String(x.issuer).replace(/"/g,'""')+'","'+String(x.transaction).replace(/"/g,'""')+'",'+x.date+','+(parseFloat(x.total)||0)+','+(x.dup?'مكرر مقبول':'')+'\n';});c+='\n,,,إجمالي الفواتير,'+t.toFixed(2)+',\n,,,إجمالي المبلغ المستلم,'+v.toFixed(2)+',\n,,,المبلغ المتبقي,'+(v-t).toFixed(2)+',\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='تصفية_العهدة_'+new Date().toISOString().slice(0,10)+'.csv';a.click();}
 </script>
 </body>
 </html>
