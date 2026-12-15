@@ -26,7 +26,7 @@ th,td{padding:10px;text-align:right;border-bottom:1px solid #e2e8f0}
 <body>
 <div class="container">
 <div class="card">
-<h3>🧾 نظام الفواتير الذكي (v2)</h3>
+<h3>🧾 نظام الفواتير الذكي (v3)</h3>
 <div class="grid">
 <div><label>مفتاح Gemini API:</label><input type="password" id="apiKey" placeholder="AQ...." onchange="saveCfg()"></div>
 <div><label>المبلغ المستلم (العهدة):</label><input type="number" id="received" value="0" step="0.01" oninput="calc()"></div>
@@ -109,6 +109,19 @@ document.getElementById('yesBtn').onclick = () => { m.style.display = 'none'; re
 document.getElementById('noBtn').onclick = () => { m.style.display = 'none'; res(false); };
 });
 }
+async function callGemini(k, bodyObj) {
+const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const h = 'generativelanguage' + '.googleapis.com';
+let lastErr = '';
+for (let m of models) {
+const url = 'https://' + h + '/v1beta/models/' + m + ':generateContent';
+const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-goog-api-key': k }, body: JSON.stringify(bodyObj) });
+const d = await r.json();
+if (!d.error) return d;
+lastErr = d.error.message;
+}
+throw new Error(lastErr);
+}
 async function run() {
 const k = document.getElementById('apiKey').value.trim();
 const fs = document.getElementById('imgIn').files;
@@ -117,17 +130,13 @@ if (!fs.length) return alert('اختر صورة فاتورة');
 const b = document.getElementById('runBtn');
 const m = document.getElementById('msg');
 b.disabled = true; m.style.display = 'block';
-const h = 'generativelanguage' + '.googleapis.com';
-const url = 'https://' + h + '/v1beta/models/gemini-flash-latest:generateContent';
 for (let i = 0; i < fs.length; i++) {
 try {
 const f = fs.item(i);
 const b64 = await toB64(f);
 const p = 'Extract receipt JSON ONLY: {"invoice_no":"string or غير متوفر","store":"string","date":"YYYY-MM-DD","tax":number,"total":number}';
 const bodyObj = { contents: [{ parts: [{ text: p }, { inline_data: { mime_type: f.type, data: b64 } }] }] };
-const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-goog-api-key': k }, body: JSON.stringify(bodyObj) });
-const d = await r.json();
-if (d.error) throw new Error(d.error.message);
+const d = await callGemini(k, bodyObj);
 let txt = d.candidates[0].content.parts[0].text;
 txt = txt.substring(txt.indexOf('{'), txt.lastIndexOf('}') + 1);
 const obj = JSON.parse(txt);
