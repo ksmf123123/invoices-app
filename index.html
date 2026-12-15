@@ -23,7 +23,7 @@ th,td{padding:8px;text-align:right;border-bottom:1px solid #e2e8f0}
 </head>
 <body>
 <div class="box">
-<h3>🧾 نظام الفواتير (v8)</h3>
+<h3>🧾 نظام الفواتير (v9)</h3>
 <div class="grid">
 <div><label>مفتاح API:</label><input type="password" id="k" placeholder="AQ...." onchange="sv()"></div>
 <div><label>المبلغ المستلم:</label><input type="number" id="r" value="0" step="0.01" oninput="cl()"></div>
@@ -79,7 +79,7 @@ function cm(fl){return new Promise((rs,rj)=>{let g=new Image();g.src=URL.createO
 function dp(n){return L.some(e=>{let s=String(e.store).trim().toLowerCase()===String(n.store).trim().toLowerCase();return(n.invoice_no&&n.invoice_no!=='غير متوفر'&&e.invoice_no===n.invoice_no&&s)||(s&&e.date===n.date&&Math.abs(e.total-n.total)<.01);});}
 function ak(x){return new Promise(rs=>{dt.innerHTML='المتجر: '+x.store+'<br>الرقم: '+x.invoice_no+'<br>التاريخ: '+x.date+'<br>الإجمالي: '+x.total;m1.style.display='flex';ys.onclick=()=>{m1.style.display='none';rs(true);};no.onclick=()=>{m1.style.display='none';rs(false);};});}
 async function ai(key,bd){
-let ms=['gemini-2.5-flash-lite','gemini-2.5-pro','gemma-3-27b-it','gemini-2.5-flash'],er='';
+let ms=['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-3.8-flash'],er='';
 let dm=['generativelanguage','googleapis','com'].join('.');
 for(let j=0;j<2;j++){for(let m of ms){let c=new AbortController(),id=setTimeout(()=>c.abort(),12000);try{let u='https://'+dm+'/v1beta/models/'+m+':generateContent';let res=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-goog-api-key':key},body:JSON.stringify(bd),signal:c.signal});clearTimeout(id);let d=await res.json();if(!d.error)return d;er=d.error.message;}catch(e){clearTimeout(id);er=e.message;}}await new Promise(z=>setTimeout(z,1500));}throw new Error(er);
 }
