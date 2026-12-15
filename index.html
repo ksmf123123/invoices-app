@@ -218,3 +218,31 @@ const c2 = tr.insertCell(); c2.textContent = x.store;
 const c3 = tr.insertCell(); c3.textContent = x.date;
 const c4 = tr.insertCell(); c4.textContent = (parseFloat(x.tax)||0).toFixed(2);
 const c5 = tr.insertCell(); c5.textContent = (parseFloat(x.total)||0).toFixed(2);
+const c6 = tr.insertCell();
+const btn = document.createElement('button');
+btn.className = 'btn danger';
+btn.style.cssText = 'padding:4px 8px;width:auto';
+btn.textContent = 'X';
+btn.onclick = () => del(i);
+c6.appendChild(btn);
+tb.appendChild(tr);
+});
+calc();
+}
+function del(i) { list.splice(i, 1); save(); }
+function clr() { if (confirm('مسح الكل؟')) { list = new Array(); save(); } }
+function exp() {
+if (!list.length) return alert('لا توجد فواتير');
+const r = parseFloat(document.getElementById('received').value) || 0;
+const t = list.reduce((s, x) => s + (parseFloat(x.total) || 0), 0);
+let c = '\uFEFFرقم الفاتورة,المتجر,التاريخ,الضريبة,الإجمالي,ملاحظات\n';
+list.forEach(x => { c += x.invoice_no + ',"' + String(x.store).replace(/"/g,'""') + '",' + x.date + ',' + (parseFloat(x.tax)||0) + ',' + (parseFloat(x.total)||0) + ',' + (x.dup?'مكرر مقبول':'') + '\n'; });
+c += '\n,إجمالي الفواتير,,,' + t.toFixed(2) + '\n,المبلغ المستلم,,,' + r.toFixed(2) + '\n,المتبقي,,,' + (r-t).toFixed(2) + '\n';
+const a = document.createElement('a');
+a.href = URL.createObjectURL(new Blob(new Array(c), { type: 'text/csv;charset=utf-8;' }));
+a.download = 'فواتير_' + new Date().toISOString().slice(0,10) + '.csv';
+a.click();
+}
+</script>
+</body>
+</html>
