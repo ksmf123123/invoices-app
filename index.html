@@ -145,7 +145,7 @@ function checkDuplicate(newInv) {
 function askUserForDuplicate(inv) {
     return new Promise((resolve) => {
         const modal = document.getElementById('dupModal');
-        document.getElementById('dupDetails').innerHTML = '<strong>المتجر:</strong> ' + inv.store + '<br><strong>رقم الفاتورة:</strong> ' + inv.invoice_no + '<br><strong>التاريخ:</strong> ' + inv.date + '<br><strong>المبلغ الإجمالي:</strong> ' + inv.total;
+        document.getElementById('dupDetails').innerHTML = '<b>المتجر:</b> ' + inv.store + '<br><b>رقم الفاتورة:</b> ' + inv.invoice_no + '<br><b>التاريخ:</b> ' + inv.date + '<br><b>المبلغ الإجمالي:</b> ' + inv.total;
         modal.style.display = 'flex';
         document.getElementById('acceptDupBtn').onclick = () => { modal.style.display = 'none'; resolve(true); };
         document.getElementById('rejectDupBtn').onclick = () => { modal.style.display = 'none'; resolve(false); };
@@ -174,3 +174,4 @@ async function processImages() {
             });
             const data = await response.json();
             if (data.error) throw new Error(data.error.message);
+            let rawText = data.candidates[0].content.parts[0].text;
