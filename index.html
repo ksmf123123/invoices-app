@@ -214,3 +214,7 @@ tb.innerHTML = '';
 document.getElementById('cnt').innerText = list.length;
 list.forEach((x, i) => {
 const tr = document.createElement('tr');
+const c1 = tr.insertCell(); c1.textContent = x.invoice_no + (x.dup ? ' (مكرر)' : '');
+const c2 = tr.insertCell(); c2.textContent = x.store;
+const c3 = tr.insertCell(); c3.textContent = x.date;
+const c4 = tr.insertCell(); c4.textContent = (parseFloat(x.tax)||0).toFixed(2);
